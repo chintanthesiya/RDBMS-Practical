@@ -1,0 +1,1525 @@
+=====================================================================
+ MCA115 - RELATIONAL DATABASE MANAGEMENT SYSTEMS
+ PRACTICAL ASSIGNMENT
+=====================================================================
+
+
+
+
+=====================================================================
+ STEP 1 : CREATE TABLE department   (Q1)
+=====================================================================
+-- deptid  = PRIMARY KEY
+-- deptname = NOT NULL + UNIQUE
+
+CREATE TABLE department (
+    deptid   INT PRIMARY KEY,
+    deptname VARCHAR(50) NOT NULL UNIQUE,
+    location VARCHAR(50)
+);
+
+-- REMEMBER: PRIMARY KEY = NOT NULL + UNIQUE (only one per table).
+--           UNIQUE alone allows NULL values (many NULLs allowed in MySQL).
+
+
+=====================================================================
+ STEP 2 and 3 : CREATE TABLE employee WITH ALL CONSTRAINTS   (Q2, Q3)
+=====================================================================
+-- Q2 : empid = primary key, deptid = foreign key -> department(deptid)
+-- Q3 : salary > 0            (CHECK)
+--      empname NOT NULL
+--      city IN (...5 cities)  (CHECK + IN)
+
+CREATE TABLE employee (
+    empid    INT PRIMARY KEY,
+    empname  VARCHAR(50) NOT NULL,
+    deptid   INT,
+    salary   DECIMAL(10,2),
+    joindate DATE,
+    city     VARCHAR(30),
+    CONSTRAINT fk_emp_dept FOREIGN KEY (deptid) REFERENCES department(deptid),
+    CONSTRAINT chk_salary  CHECK (salary > 0),
+    CONSTRAINT chk_city    CHECK (city IN ('Ahmedabad','Surat','Vadodara','Rajkot','Gandhinagar'))
+);
+
+-- Alternative (if examiner asks to add constraints AFTER creating table):
+--   ALTER TABLE employee ADD CONSTRAINT chk_salary CHECK (salary > 0);
+--   ALTER TABLE employee ADD CONSTRAINT chk_city
+--          CHECK (city IN ('Ahmedabad','Surat','Vadodara','Rajkot','Gandhinagar'));
+
+-- REMEMBER: Parent table (department) must be created BEFORE child table
+--           (employee) because the foreign key refers to it.
+
+
+=====================================================================
+ STEP 4 : CREATE TABLE project AND employeeproject   (Q4)
+=====================================================================
+
+CREATE TABLE project (
+    projectid   INT PRIMARY KEY,
+    projectname VARCHAR(100) NOT NULL,
+    deptid      INT,
+    budget      DECIMAL(12,2),
+    CONSTRAINT fk_proj_dept FOREIGN KEY (deptid) REFERENCES department(deptid)
+);
+
+CREATE TABLE employeeproject (
+    empid       INT,
+    projectid   INT,
+    hoursworked INT,
+    PRIMARY KEY (empid, projectid),                       -- composite primary key
+    CONSTRAINT fk_ep_emp  FOREIGN KEY (empid)    REFERENCES employee(empid),
+    CONSTRAINT fk_ep_proj FOREIGN KEY (projectid) REFERENCES project(projectid)
+);
+
+-- REMEMBER: Composite primary key = PRIMARY KEY (col1, col2) written at the END.
+--           employeeproject is a "bridge / junction" table for the
+--           many-to-many relationship between employee and project.
+
+-- Check the structure:
+SHOW TABLES;
+DESC department;
+DESC employee;
+DESC project;
+DESC employeeproject;
+
+
+=====================================================================
+ STEP 4A : INSERT THE GIVEN RECORDS (do this in this order)
+=====================================================================
+-- Parent tables first, child tables later (foreign key order).
+
+INSERT INTO department (deptid, deptname, location) VALUES
+(10, 'Computer Science', 'Ahmedabad'),
+(20, 'Data Science',     'Surat'),
+(30, 'Commerce',         'Vadodara'),
+(40, 'Mathematics',      'Rajkot'),
+(50, 'Statistics',       'Ahmedabad');
+
+INSERT INTO employee (empid, empname, deptid, salary, joindate, city) VALUES
+(101, 'Aarav', 10, 45000, '2022-06-15', 'Ahmedabad'),
+(102, 'Diya',  20, 52000, '2021-03-10', 'Surat'),
+(103, 'Krish', 10, 38000, '2023-01-20', 'Ahmedabad'),
+(104, 'Meera', 30, 60000, '2020-11-05', 'Vadodara'),
+(105, 'Riya',  20, 48000, '2022-08-12', 'Surat'),
+(106, 'Dev',   40, 35000, '2024-02-18', 'Rajkot'),
+(107, 'Neha',  30, 55000, '2021-09-25', 'Ahmedabad'),
+(108, 'Yash',  50, 42000, '2023-05-30', 'Surat'),
+(109, 'Isha',  10, 65000, '2019-07-01', 'Gandhinagar'),
+(110, 'Kabir', 20, 39000, '2024-01-15', 'Ahmedabad');
+
+INSERT INTO project (projectid, projectname, deptid, budget) VALUES
+(201, 'ERP System',        10, 500000),
+(202, 'Sales Analytics',   20, 350000),
+(203, 'Financial Audit',   30, 250000),
+(204, 'Statistical Model', 50, 300000),
+(205, 'AI Research',       10, 600000),
+(206, 'Data Dashboard',    20, 200000);
+
+INSERT INTO employeeproject (empid, projectid, hoursworked) VALUES
+(101, 201, 120),
+(101, 205, 80),
+(102, 202, 150),
+(103, 201, 90),
+(104, 203, 100),
+(105, 202, 110),
+(105, 206, 70),
+(107, 203, 85),
+(108, 204, 130),
+(109, 205, 160),
+(110, 206, 95);
+
+-- Verify:
+SELECT * FROM department;
+SELECT * FROM employee;
+SELECT * FROM project;
+SELECT * FROM employeeproject;
+
+-- Date format in MySQL is always 'YYYY-MM-DD'.
+
+
+=====================================================================
+ STEP 5 : ADD email COLUMN WITH UNIQUE CONSTRAINT   (Q5)
+=====================================================================
+
+ALTER TABLE employee ADD COLUMN email VARCHAR(100);
+ALTER TABLE employee ADD CONSTRAINT uq_emp_email UNIQUE (email);
+
+-- Same thing in ONE statement:
+--   ALTER TABLE employee ADD COLUMN email VARCHAR(100) UNIQUE;
+
+-- Fill emails so the column is useful (optional but nice for output):
+UPDATE employee SET email = CONCAT(LOWER(empname), '@gmail.com');
+
+SELECT empid, empname, email FROM employee;
+
+-- REMEMBER: ALTER TABLE ... ADD COLUMN  adds a column.
+--           New column holds NULL for old rows until you update it.
+
+
+=====================================================================
+ STEP 6 : INCREASE SIZE OF empname TO 100 CHARACTERS   (Q6)
+=====================================================================
+
+ALTER TABLE employee MODIFY empname VARCHAR(100) NOT NULL;
+
+DESC employee;
+
+-- REMEMBER: MODIFY re-defines the WHOLE column. If you forget NOT NULL here,
+--           the NOT NULL constraint from Q3 will be LOST.
+--           (MODIFY = change datatype/size, CHANGE = rename + change)
+
+
+=====================================================================
+ STEP 7 : ADD status COLUMN WITH DEFAULT 'Active'   (Q7)
+=====================================================================
+
+ALTER TABLE employee ADD COLUMN status VARCHAR(10) DEFAULT 'Active';
+
+SELECT empid, empname, status FROM employee;
+
+-- REMEMBER: Existing rows automatically get the DEFAULT value ('Active').
+
+
+=====================================================================
+ STEP 8 : INSERT TWO NEW EMPLOYEES IN EXISTING DEPARTMENTS   (Q8)
+=====================================================================
+-- deptid must already exist in department (foreign key rule).
+
+INSERT INTO employee (empid, empname, deptid, salary, joindate, city, email) VALUES
+(111, 'Rahul', 10, 47000, '2025-08-01', 'Ahmedabad', 'rahul@gmail.com'),
+(112, 'Sneha', 30, 51000, '2025-09-10', 'Vadodara',  'sneha@gmail.com');
+
+SELECT * FROM employee WHERE empid IN (111, 112);
+
+-- status will automatically be 'Active' because of the DEFAULT.
+-- REMEMBER: Inserting a deptid that does not exist (e.g. 99) gives
+--           ERROR 1452: Cannot add or update a child row (foreign key fails).
+
+
+=====================================================================
+ STEP 9 : INCREASE SALARY OF DATA SCIENCE EMPLOYEES BY 10%   (Q9)
+=====================================================================
+-- RUN THIS ONLY ONCE (running twice gives 21% increase!)
+
+UPDATE employee
+SET salary = salary * 1.10
+WHERE deptid = (SELECT deptid FROM department WHERE deptname = 'Data Science');
+
+SELECT empid, empname, deptid, salary FROM employee WHERE deptid = 20;
+
+-- Expected: 102 -> 57200, 105 -> 52800, 110 -> 42900
+
+-- Same thing using JOIN:
+--   UPDATE employee e
+--   JOIN department d ON e.deptid = d.deptid
+--   SET e.salary = e.salary * 1.10
+--   WHERE d.deptname = 'Data Science';
+
+-- REMEMBER: UPDATE without WHERE changes ALL rows. Always use WHERE.
+
+
+=====================================================================
+ STEP 10 : DELETE AN EMPLOYEE WITH NO PROJECT ASSIGNMENT   (Q10)
+=====================================================================
+-- First find employees who have NO project:
+SELECT e.empid, e.empname
+FROM employee e
+LEFT JOIN employeeproject ep ON e.empid = ep.empid
+WHERE ep.empid IS NULL;
+-- (Dev 106, Rahul 111, Sneha 112)
+
+-- Delete one of them (safe version - delete only if NOT assigned to any project):
+DELETE FROM employee
+WHERE empid = 112
+  AND empid NOT IN (SELECT empid FROM employeeproject);
+
+SELECT * FROM employee;
+
+-- Referential integrity demo (this MUST FAIL - Aarav has projects):
+--   DELETE FROM employee WHERE empid = 101;
+--   ERROR 1451: Cannot delete or update a parent row: a foreign key constraint fails
+
+-- REMEMBER:
+--  * You cannot delete a parent row if child rows exist (foreign key).
+--  * To keep integrity: delete child rows from employeeproject FIRST, then
+--    the employee row, OR create the foreign key with ON DELETE CASCADE.
+--  * Employee 112 has no rows in employeeproject, so the delete is safe.
+
+
+=====================================================================
+ STEP 11 : COPY OF employee WITH SALARY > 45000   (Q11)
+=====================================================================
+
+CREATE TABLE employee_copy AS
+SELECT * FROM employee WHERE salary > 45000;
+
+SELECT * FROM employee_copy;
+
+-- Expected: Diya, Meera, Riya, Neha, Isha, Rahul
+-- (Aarav earns exactly 45000 -> NOT included because condition is > not >=)
+
+-- Other method (copies the structure with keys, then data):
+--   CREATE TABLE employee_copy2 LIKE employee;
+--   INSERT INTO employee_copy2 SELECT * FROM employee WHERE salary > 45000;
+
+-- REMEMBER: CREATE TABLE ... AS SELECT copies data + column types but NOT
+--           primary key / foreign key / constraints.
+--           CREATE TABLE ... LIKE copies the structure incl. keys but no data.
+
+
+=====================================================================
+ STEP 12 : TRUNCATE, DROP AND RENAME ON A TEMPORARY TABLE   (Q12)
+=====================================================================
+-- IMPORTANT: Run ALL these statements TOGETHER in ONE go (one "Go" click).
+-- A temporary table exists only for the current connection/session, and
+-- phpMyAdmin may use a new connection for the next run.
+
+-- (a) Create temporary table
+CREATE TEMPORARY TABLE temp_emp AS
+SELECT empid, empname, salary FROM employee;
+
+SELECT * FROM temp_emp;
+
+-- (b) RENAME (for a TEMPORARY table use ALTER TABLE ... RENAME TO)
+ALTER TABLE temp_emp RENAME TO temp_emp_new;
+
+SELECT * FROM temp_emp_new;
+
+-- (c) TRUNCATE (removes all rows, keeps structure)
+TRUNCATE TABLE temp_emp_new;
+
+SELECT * FROM temp_emp_new;       -- empty result
+
+-- (d) DROP (removes table completely)
+DROP TEMPORARY TABLE temp_emp_new;
+
+-- REMEMBER:
+--  * RENAME TABLE old TO new;  does NOT work on TEMPORARY tables in MySQL.
+--    Use  ALTER TABLE old RENAME TO new;  for temporary tables.
+--    (For normal tables:  RENAME TABLE old_name TO new_name; works.)
+--  * DROP TEMPORARY TABLE only drops temp tables (safe, never drops a real one).
+--  * DELETE  = DML, row by row, WHERE allowed, can be rolled back.
+--    TRUNCATE = DDL, removes all rows fast, no WHERE, resets AUTO_INCREMENT.
+--    DROP     = DDL, removes the whole table (structure + data).
+
+
+=====================================================================
+ SECTION B : SELECT QUERIES (Q13 - Q58)
+=====================================================================
+ Employee data at this point (11 employees):
+   101 Aarav 10 45000 | 102 Diya 20 57200 | 103 Krish 10 38000
+   104 Meera 30 60000 | 105 Riya 20 52800 | 106 Dev   40 35000
+   107 Neha  30 55000 | 108 Yash 50 42000 | 109 Isha  10 65000
+   110 Kabir 20 42900 | 111 Rahul 10 47000
+
+
+=====================================================================
+ Q13 : COUNT, MAX, MIN, AVG, SUM OF SALARY
+=====================================================================
+SELECT COUNT(*)    AS total_employees,
+       MAX(salary) AS max_salary,
+       MIN(salary) AS min_salary,
+       AVG(salary) AS avg_salary,
+       SUM(salary) AS total_salary
+FROM employee;
+
+-- Expected: 11 | 65000 | 35000 | 49081.82 | 539900
+-- REMEMBER: Aggregate functions ignore NULL values (except COUNT(*)).
+
+
+=====================================================================
+ Q14 : NUMBER OF EMPLOYEES IN EACH DEPARTMENT
+=====================================================================
+SELECT deptid, COUNT(*) AS total_employees
+FROM employee
+GROUP BY deptid;
+
+-- With department name:
+SELECT d.deptname, COUNT(e.empid) AS total_employees
+FROM department d
+LEFT JOIN employee e ON d.deptid = e.deptid
+GROUP BY d.deptid, d.deptname;
+
+-- Expected: 10->4, 20->3, 30->2, 40->1, 50->1
+
+
+=====================================================================
+ Q15 : AVERAGE SALARY IN EACH CITY (ROUNDED TO 2 DECIMALS)
+=====================================================================
+SELECT city, ROUND(AVG(salary), 2) AS avg_salary
+FROM employee
+GROUP BY city;
+
+-- Expected: Ahmedabad 45580.00 | Surat 50666.67 | Vadodara 60000.00
+--           Rajkot 35000.00 | Gandhinagar 65000.00
+
+
+=====================================================================
+ Q16 : DEPT-WISE MAX AND MIN SALARY, ONLY WHERE MAX > 50000
+=====================================================================
+SELECT deptid, MAX(salary) AS max_salary, MIN(salary) AS min_salary
+FROM employee
+GROUP BY deptid
+HAVING MAX(salary) > 50000;
+
+-- Expected: departments 10, 20, 30
+-- REMEMBER: WHERE filters ROWS before grouping.
+--           HAVING filters GROUPS after grouping (used with aggregate functions).
+
+
+=====================================================================
+ Q17 : NAMES IN UPPERCASE AND CITIES IN LOWERCASE
+=====================================================================
+SELECT UPPER(empname) AS emp_name_upper, LOWER(city) AS city_lower
+FROM employee;
+
+
+=====================================================================
+ Q18 : FIRST THREE CHARACTERS OF NAME AND LENGTH OF NAME
+=====================================================================
+SELECT empname,
+       LEFT(empname, 3)       AS first_three_chars,   -- or SUBSTRING(empname,1,3)
+       CHAR_LENGTH(empname)   AS name_length
+FROM employee;
+
+-- REMEMBER: LENGTH() counts BYTES, CHAR_LENGTH() counts CHARACTERS.
+--           For normal English names both give the same answer.
+
+
+=====================================================================
+ Q19 : EMPLOYEE NAME AND ANNUAL SALARY (monthly salary stored)
+=====================================================================
+SELECT empname, salary AS monthly_salary, salary * 12 AS annual_salary
+FROM employee;
+
+
+=====================================================================
+ Q20 : CURRENT DATE, YEAR OF JOINING, YEARS WORKED
+=====================================================================
+SELECT empname,
+       CURDATE()                                  AS current_date_today,
+       YEAR(joindate)                             AS joining_year,
+       TIMESTAMPDIFF(YEAR, joindate, CURDATE())   AS years_worked
+FROM employee;
+
+-- REMEMBER: TIMESTAMPDIFF(unit, start, end) gives COMPLETED units.
+--           CURDATE() = date only, NOW() = date + time.
+--           Simple alternative: YEAR(CURDATE()) - YEAR(joindate)  (less accurate)
+
+
+=====================================================================
+ Q21 : NAME AND SALARY ROUNDED TO NEAREST THOUSAND
+=====================================================================
+SELECT empname, salary, ROUND(salary, -3) AS salary_rounded
+FROM employee;
+
+-- REMEMBER: ROUND(x, -3) rounds to thousands (negative = left of decimal point).
+
+
+=====================================================================
+ Q22 : NAMES CONTAINING THE LETTER 'a' (IGNORE CASE)
+=====================================================================
+SELECT * FROM employee
+WHERE LOWER(empname) LIKE '%a%';
+
+-- (MySQL's default collation is already case-insensitive, so
+--  WHERE empname LIKE '%a%' also works.)
+-- Expected: everyone except Krish and Dev.
+-- REMEMBER: % = any number of characters, _ = exactly one character.
+
+
+=====================================================================
+ Q23 : EMPLOYEE NAME AND JOINING MONTH
+=====================================================================
+SELECT empname, joindate,
+       MONTH(joindate)      AS join_month_number,
+       MONTHNAME(joindate)  AS join_month_name
+FROM employee;
+
+
+=====================================================================
+ Q24 : SALARY CATEGORY USING CASE
+=====================================================================
+-- High: >= 55000 | Medium: 40000 to 54999 | Low: < 40000
+SELECT empname, salary,
+       CASE
+           WHEN salary >= 55000 THEN 'High'
+           WHEN salary >= 40000 THEN 'Medium'
+           ELSE 'Low'
+       END AS salary_category
+FROM employee;
+
+-- REMEMBER: CASE checks top to bottom and stops at the first true WHEN.
+--           Always end with END (and give an alias with AS).
+
+
+=====================================================================
+ Q25 : SALARY BETWEEN 40000 AND 60000
+=====================================================================
+SELECT * FROM employee
+WHERE salary BETWEEN 40000 AND 60000;
+
+-- REMEMBER: BETWEEN is INCLUSIVE of both ends.
+
+
+=====================================================================
+ Q26 : DEPARTMENTS 10, 20 OR 50 USING IN
+=====================================================================
+SELECT * FROM employee
+WHERE deptid IN (10, 20, 50);
+
+
+=====================================================================
+ Q27 : EMPLOYEES NOT FROM AHMEDABAD OR SURAT
+=====================================================================
+SELECT * FROM employee
+WHERE city NOT IN ('Ahmedabad', 'Surat');
+
+
+=====================================================================
+ Q28 : SORT BY SALARY DESC, THEN NAME ASC
+=====================================================================
+SELECT * FROM employee
+ORDER BY salary DESC, empname ASC;
+
+-- REMEMBER: ORDER BY is the LAST clause (before LIMIT). Default is ASC.
+
+
+=====================================================================
+ Q29 : DEPARTMENTS HAVING MORE THAN TWO EMPLOYEES
+=====================================================================
+SELECT deptid, COUNT(*) AS total_employees
+FROM employee
+GROUP BY deptid
+HAVING COUNT(*) > 2;
+
+-- Expected: 10 (4 employees), 20 (3 employees)
+
+
+=====================================================================
+ Q30 : DEPARTMENTS WITH AVG SALARY > 45000 (SORTED BY AVG DESC)
+=====================================================================
+SELECT deptid, AVG(salary) AS avg_salary
+FROM employee
+GROUP BY deptid
+HAVING AVG(salary) > 45000
+ORDER BY avg_salary DESC;
+
+-- Expected: 30 (57500), 20 (50966.67), 10 (48750)
+
+
+=====================================================================
+ Q31 : CITIES WITH AT LEAST 2 EMPLOYEES AND TOTAL SALARY > 80000
+=====================================================================
+SELECT city, COUNT(*) AS total_employees, SUM(salary) AS total_salary
+FROM employee
+GROUP BY city
+HAVING COUNT(*) >= 2 AND SUM(salary) > 80000;
+
+-- Expected: Ahmedabad (5, 227900), Surat (3, 152000)
+
+
+=====================================================================
+ Q32 : TOP THREE HIGHEST-PAID EMPLOYEES
+=====================================================================
+SELECT * FROM employee
+ORDER BY salary DESC
+LIMIT 3;
+
+-- Expected: Isha (65000), Meera (60000), Diya (57200)
+-- REMEMBER: MySQL uses LIMIT (not TOP like SQL Server / ROWNUM like Oracle).
+
+
+=====================================================================
+ Q33 : JOINED BETWEEN 1 JAN 2021 AND 31 DEC 2023
+=====================================================================
+SELECT * FROM employee
+WHERE joindate BETWEEN '2021-01-01' AND '2023-12-31';
+
+
+=====================================================================
+ Q34 : DEPT-WISE TOTAL PROJECT BUDGET, ONLY IF TOTAL > 400000
+=====================================================================
+SELECT deptid, SUM(budget) AS total_budget
+FROM project
+GROUP BY deptid
+HAVING SUM(budget) > 400000;
+
+-- Expected: 10 (1100000), 20 (550000)
+
+
+=====================================================================
+ Q35 : EMPLOYEE NAME WITH DEPARTMENT NAME (INNER JOIN)
+=====================================================================
+SELECT e.empname, d.deptname
+FROM employee e
+INNER JOIN department d ON e.deptid = d.deptid;
+
+-- REMEMBER: INNER JOIN returns only rows that MATCH in both tables.
+
+
+=====================================================================
+ Q36 : ALL EMPLOYEES INCLUDING THOSE WITHOUT A PROJECT (LEFT JOIN)
+=====================================================================
+SELECT e.empid, e.empname, p.projectname, ep.hoursworked
+FROM employee e
+LEFT JOIN employeeproject ep ON e.empid = ep.empid
+LEFT JOIN project p          ON ep.projectid = p.projectid;
+
+-- Dev and Rahul show NULL for projectname and hoursworked.
+-- REMEMBER: LEFT JOIN keeps ALL rows of the left table; unmatched
+--           right-side columns become NULL.
+
+
+=====================================================================
+ Q37 : ALL DEPARTMENTS AND THEIR EMPLOYEES (INCLUDING EMPTY DEPTS)
+=====================================================================
+-- Right now every department has employees, so first add a temporary
+-- empty department to demonstrate:
+INSERT INTO department VALUES (60, 'Physics', 'Gandhinagar');
+
+SELECT d.deptid, d.deptname, e.empid, e.empname
+FROM department d
+LEFT JOIN employee e ON d.deptid = e.deptid
+ORDER BY d.deptid;
+
+-- Physics appears with NULL employee columns.
+
+-- Remove the demo department again (keeps later answers unchanged):
+DELETE FROM department WHERE deptid = 60;
+
+-- REMEMBER: The table that must be fully shown goes on the LEFT.
+
+
+=====================================================================
+ Q38 : ALL PROJECTS AND ASSIGNED EMPLOYEES (3-TABLE JOIN)
+=====================================================================
+SELECT p.projectid, p.projectname, e.empid, e.empname, ep.hoursworked
+FROM project p
+INNER JOIN employeeproject ep ON p.projectid = ep.projectid
+INNER JOIN employee e         ON ep.empid = e.empid
+ORDER BY p.projectid;
+
+-- (Use LEFT JOIN instead of INNER JOIN if you also want projects that
+--  have no employees.)
+
+
+=====================================================================
+ Q39 : EMPLOYEES ASSIGNED TO MORE THAN ONE PROJECT
+          (name, project name, hours worked)
+=====================================================================
+SELECT e.empname, p.projectname, ep.hoursworked
+FROM employee e
+INNER JOIN employeeproject ep ON e.empid = ep.empid
+INNER JOIN project p          ON ep.projectid = p.projectid
+WHERE e.empid IN (
+        SELECT empid
+        FROM employeeproject
+        GROUP BY empid
+        HAVING COUNT(*) > 1
+      )
+ORDER BY e.empname;
+
+-- Expected: Aarav (2 projects) and Riya (2 projects) -> 4 rows
+
+
+=====================================================================
+ Q40 : CROSS JOIN OF EMPLOYEES AND DEPARTMENTS
+=====================================================================
+SELECT e.empname, d.deptname
+FROM employee e
+CROSS JOIN department d;
+
+-- EXPLANATION (write this in the exam):
+--   A CROSS JOIN produces the Cartesian product: every row of the first
+--   table is combined with every row of the second table.
+--   Rows = (rows in employee) x (rows in department)
+--        = 11 x 5 = 55 rows.
+--   (Original data would give 10 x 5 = 50 rows.)
+--   No ON condition is used in a CROSS JOIN.
+
+
+=====================================================================
+ Q41 : SELF JOIN - PAIRS OF EMPLOYEES IN SAME DEPARTMENT
+          (no reversed duplicates)
+=====================================================================
+SELECT e1.empname AS employee_1, e2.empname AS employee_2, e1.deptid
+FROM employee e1
+INNER JOIN employee e2
+        ON e1.deptid = e2.deptid
+       AND e1.empid < e2.empid
+ORDER BY e1.deptid;
+
+-- REMEMBER: e1.empid < e2.empid removes (A,A) pairs and reversed pairs
+--           like (B,A) when (A,B) is already shown.
+--           A self join needs two different ALIASES for the same table.
+
+
+=====================================================================
+ Q42 : EMPLOYEES ASSIGNED TO AT LEAST ONE PROJECT USING UNION
+=====================================================================
+-- Split the projects in two groups and combine with UNION.
+-- (Aarav is on 201 and 205 but appears only once because UNION removes duplicates.)
+SELECT e.empname
+FROM employee e
+INNER JOIN employeeproject ep ON e.empid = ep.empid
+WHERE ep.projectid IN (201, 202, 203)
+UNION
+SELECT e.empname
+FROM employee e
+INNER JOIN employeeproject ep ON e.empid = ep.empid
+WHERE ep.projectid IN (204, 205, 206);
+
+-- Expected: Aarav, Diya, Krish, Meera, Riya, Neha, Yash, Isha, Kabir (9 names)
+-- REMEMBER: UNION = combines results and REMOVES duplicates.
+--           UNION ALL = keeps duplicates.
+--           Both SELECTs must have the same number of columns and compatible types.
+
+
+=====================================================================
+ Q43 : DEPARTMENT 10 OR SALARY > 50000 USING UNION
+=====================================================================
+SELECT empname FROM employee WHERE deptid = 10
+UNION
+SELECT empname FROM employee WHERE salary > 50000;
+
+-- Expected: Aarav, Krish, Isha, Rahul, Diya, Meera, Riya, Neha
+
+-- ---- Q44 / Q45 are missing in your PDF. Possible questions: ----
+-- (44, possible) Same as Q43 but show duplicates using UNION ALL:
+SELECT empname FROM employee WHERE deptid = 10
+UNION ALL
+SELECT empname FROM employee WHERE salary > 50000;
+-- (Isha appears twice)
+
+-- (45, possible) Department 10 employees who do NOT earn > 50000
+--                 (EXCEPT / MINUS equivalent in MySQL):
+SELECT empname FROM employee
+WHERE deptid = 10
+  AND empname NOT IN (SELECT empname FROM employee WHERE salary > 50000);
+
+
+=====================================================================
+ Q46 : DEPT 10 AND SALARY > 40000 USING INTERSECT (OR EQUIVALENT)
+=====================================================================
+-- Method 1 : INTERSECT (works in MariaDB 10.3+ / MySQL 8.0.31+ only.
+--            If you get a syntax error in your XAMPP, use Method 2 or 3)
+SELECT empid, empname FROM employee WHERE deptid = 10
+INTERSECT
+SELECT empid, empname FROM employee WHERE salary > 40000;
+
+-- Method 2 : Equivalent using IN  (works on every version)
+SELECT empid, empname, deptid, salary
+FROM employee
+WHERE empid IN (SELECT empid FROM employee WHERE deptid = 10)
+  AND empid IN (SELECT empid FROM employee WHERE salary > 40000);
+
+-- Method 3 : Equivalent using INNER JOIN
+SELECT a.empid, a.empname
+FROM (SELECT empid, empname FROM employee WHERE deptid = 10) a
+INNER JOIN (SELECT empid FROM employee WHERE salary > 40000) b
+        ON a.empid = b.empid;
+
+-- Expected: Aarav (45000), Isha (65000), Rahul (47000)
+-- REMEMBER: INTERSECT = rows common to both queries.
+--           Old MySQL (5.x) has no INTERSECT / EXCEPT -> use IN / EXISTS / JOIN.
+
+
+=====================================================================
+ Q47 : SALARY GREATER THAN OVERALL AVERAGE SALARY
+=====================================================================
+SELECT * FROM employee
+WHERE salary > (SELECT AVG(salary) FROM employee);
+
+-- Average = 49081.82 -> Diya, Meera, Riya, Neha, Isha
+
+
+=====================================================================
+ Q48 : EMPLOYEE(S) WITH THE HIGHEST SALARY (SUBQUERY)
+=====================================================================
+SELECT * FROM employee
+WHERE salary = (SELECT MAX(salary) FROM employee);
+
+-- Expected: Isha (65000)
+-- REMEMBER: This handles ties (two employees with same max salary).
+--           ORDER BY ... LIMIT 1 would show only one of them.
+
+
+=====================================================================
+ Q49 : EARNING MORE THAN AVG SALARY OF THEIR OWN DEPARTMENT
+          (CORRELATED SUBQUERY)
+=====================================================================
+SELECT e1.empid, e1.empname, e1.deptid, e1.salary
+FROM employee e1
+WHERE e1.salary > (SELECT AVG(e2.salary)
+                   FROM employee e2
+                   WHERE e2.deptid = e1.deptid);
+
+-- REMEMBER: A correlated subquery uses a column of the OUTER query
+--           (e1.deptid) and runs once for EACH outer row.
+
+
+=====================================================================
+ Q50 : HIGHEST-PAID EMPLOYEE IN EACH DEPARTMENT (CORRELATED SUBQUERY)
+=====================================================================
+SELECT e1.empid, e1.empname, e1.deptid, e1.salary
+FROM employee e1
+WHERE e1.salary = (SELECT MAX(e2.salary)
+                   FROM employee e2
+                   WHERE e2.deptid = e1.deptid)
+ORDER BY e1.deptid;
+
+-- Expected: Isha (10), Diya (20), Meera (30), Dev (40), Yash (50)
+
+
+=====================================================================
+ Q51 : EMPLOYEES ASSIGNED TO AT LEAST ONE PROJECT USING EXISTS
+=====================================================================
+SELECT e.empid, e.empname
+FROM employee e
+WHERE EXISTS (SELECT 1
+              FROM employeeproject ep
+              WHERE ep.empid = e.empid);
+
+-- REMEMBER: EXISTS returns TRUE if the subquery returns at least one row.
+--           SELECT 1 is enough - the actual column does not matter.
+
+
+=====================================================================
+ Q52 : EMPLOYEES NOT ASSIGNED TO ANY PROJECT USING NOT EXISTS
+=====================================================================
+SELECT e.empid, e.empname
+FROM employee e
+WHERE NOT EXISTS (SELECT 1
+                  FROM employeeproject ep
+                  WHERE ep.empid = e.empid);
+
+-- Expected: Dev (106), Rahul (111)
+
+
+=====================================================================
+ Q53 : SALARY GREATER THAN ANY SALARY IN DEPARTMENT 10
+=====================================================================
+SELECT * FROM employee
+WHERE salary > ANY (SELECT salary FROM employee WHERE deptid = 10);
+
+-- ANY means "greater than AT LEAST ONE" = greater than the MINIMUM
+-- of dept 10 (38000). Same as:  salary > (SELECT MIN(salary) ... deptid = 10)
+
+
+=====================================================================
+ Q54 : SALARY GREATER THAN ALL SALARIES IN DEPARTMENT 30
+=====================================================================
+SELECT * FROM employee
+WHERE salary > ALL (SELECT salary FROM employee WHERE deptid = 30);
+
+-- ALL means "greater than EVERY value" = greater than the MAXIMUM
+-- of dept 30 (60000). Expected: Isha (65000)
+
+
+=====================================================================
+ Q55 : DEPARTMENTS WHOSE EMPLOYEES EARN MORE THAN 50000 (SUBQUERY)
+=====================================================================
+SELECT * FROM department
+WHERE deptid IN (SELECT deptid FROM employee WHERE salary > 50000);
+
+-- Expected: departments 10, 20, 30
+
+
+=====================================================================
+ Q56 : EMPLOYEES WORKING ON A PROJECT WITH BUDGET > 400000
+=====================================================================
+SELECT * FROM employee
+WHERE empid IN (SELECT empid
+                FROM employeeproject
+                WHERE projectid IN (SELECT projectid
+                                    FROM project
+                                    WHERE budget > 400000));
+
+-- Projects 201 (500000) and 205 (600000) -> Aarav, Krish, Isha
+
+
+=====================================================================
+ Q57 : SALARY GREATER THAN EVERY EMPLOYEE OF DEPARTMENT 40
+=====================================================================
+SELECT * FROM employee
+WHERE salary > ALL (SELECT salary FROM employee WHERE deptid = 40);
+
+-- Dept 40 has only Dev (35000) -> everyone earning more than 35000.
+
+
+=====================================================================
+ Q58 : PROJECTS WHOSE TOTAL HOURS > AVERAGE OF TOTAL PROJECT HOURS
+=====================================================================
+SELECT p.projectid, p.projectname, SUM(ep.hoursworked) AS total_hours
+FROM project p
+INNER JOIN employeeproject ep ON p.projectid = ep.projectid
+GROUP BY p.projectid, p.projectname
+HAVING SUM(ep.hoursworked) > (
+        SELECT AVG(t.total_hours)
+        FROM (SELECT SUM(hoursworked) AS total_hours
+              FROM employeeproject
+              GROUP BY projectid) t
+      );
+
+-- Totals: 201=210, 202=260, 203=185, 204=130, 205=240, 206=165
+-- Average = 198.33  ->  Expected: 201 (210), 202 (260), 205 (240)
+-- REMEMBER: A subquery in the FROM clause (derived table) MUST have an alias (t).
+
+
+=====================================================================
+ SECTION C : STORED PROCEDURES, FUNCTIONS, CURSORS (Q59 - Q70)
+=====================================================================
+ RULES TO REMEMBER (MySQL, not PL/SQL):
+  * Change the delimiter first:  DELIMITER $$  ...  DELIMITER ;
+  * Parameters: IN (input), OUT (output), INOUT (both)
+  * Parameter / variable names must NOT be the same as column names
+    (that is why we use the prefix p_ for parameters and v_ for variables).
+  * Call a procedure with CALL; call a function inside SELECT.
+  * DECLARE statements must come at the BEGINNING of BEGIN...END block:
+        variables -> cursors -> handlers -> other statements
+  * Assignment: SET x = value;   or   SELECT col INTO x FROM ...;
+  * DROP PROCEDURE IF EXISTS name;  lets you re-create the procedure.
+
+
+=====================================================================
+ Q59 : PROCEDURE GetEmployeesByDept (IN deptid)
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS GetEmployeesByDept$$
+CREATE PROCEDURE GetEmployeesByDept(IN p_deptid INT)
+BEGIN
+    SELECT * FROM employee WHERE deptid = p_deptid;
+END$$
+DELIMITER ;
+
+-- Test:
+CALL GetEmployeesByDept(10);
+
+
+=====================================================================
+ Q60 : PROCEDURE UpdateSalary (empid, percentage increase)
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS UpdateSalary$$
+CREATE PROCEDURE UpdateSalary(IN p_empid INT, IN p_percent DECIMAL(5,2))
+BEGIN
+    UPDATE employee
+    SET salary = salary + (salary * p_percent / 100)
+    WHERE empid = p_empid;
+
+    SELECT empid, empname, salary AS updated_salary
+    FROM employee
+    WHERE empid = p_empid;
+END$$
+DELIMITER ;
+
+-- Test (Krish 38000 + 5% = 39900):
+CALL UpdateSalary(103, 5);
+
+-- Put the salary back to the original value after testing:
+UPDATE employee SET salary = 38000 WHERE empid = 103;
+
+
+=====================================================================
+ Q61 : PROCEDURE GetDepartmentStatistics (OUT PARAMETERS)
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS GetDepartmentStatistics$$
+CREATE PROCEDURE GetDepartmentStatistics(
+    IN  p_deptid    INT,
+    OUT p_empcount  INT,
+    OUT p_avgsalary DECIMAL(10,2)
+)
+BEGIN
+    SELECT COUNT(*), AVG(salary)
+    INTO p_empcount, p_avgsalary
+    FROM employee
+    WHERE deptid = p_deptid;
+END$$
+DELIMITER ;
+
+-- Test (use session variables starting with @ to receive OUT values):
+CALL GetDepartmentStatistics(10, @emp_count, @avg_sal);
+SELECT @emp_count AS employee_count, @avg_sal AS average_salary;
+
+-- Expected for dept 10: 4 employees, average 48750.00
+
+
+=====================================================================
+ Q62 : FUNCTION AnnualSalary (monthly salary -> annual salary)
+=====================================================================
+DELIMITER $$
+DROP FUNCTION IF EXISTS AnnualSalary$$
+CREATE FUNCTION AnnualSalary(p_monthly DECIMAL(10,2))
+RETURNS DECIMAL(12,2)
+DETERMINISTIC
+BEGIN
+    RETURN p_monthly * 12;
+END$$
+DELIMITER ;
+
+-- Test:
+SELECT AnnualSalary(45000) AS annual_salary;
+SELECT empname, salary, AnnualSalary(salary) AS annual_salary FROM employee;
+
+-- REMEMBER: A function MUST have RETURNS datatype and a RETURN statement.
+--           Functions only take IN parameters (no OUT / INOUT).
+--           A function is used inside SELECT; a procedure is used with CALL.
+
+
+=====================================================================
+ Q63 : FUNCTION GetExperienceYears (joining date -> completed years)
+=====================================================================
+DELIMITER $$
+DROP FUNCTION IF EXISTS GetExperienceYears$$
+CREATE FUNCTION GetExperienceYears(p_joindate DATE)
+RETURNS INT
+NOT DETERMINISTIC
+NO SQL
+BEGIN
+    RETURN TIMESTAMPDIFF(YEAR, p_joindate, CURDATE());
+END$$
+DELIMITER ;
+
+-- Test:
+SELECT empname, joindate, GetExperienceYears(joindate) AS experience_years
+FROM employee;
+
+
+=====================================================================
+ Q64 : PROCEDURE - EMPLOYEES EARNING ABOVE A MINIMUM SALARY
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS GetEmployeesAboveSalary$$
+CREATE PROCEDURE GetEmployeesAboveSalary(IN p_minsalary DECIMAL(10,2))
+BEGIN
+    SELECT * FROM employee
+    WHERE salary > p_minsalary
+    ORDER BY salary DESC;
+END$$
+DELIMITER ;
+
+-- Test:
+CALL GetEmployeesAboveSalary(50000);
+
+
+=====================================================================
+ Q65 : PROCEDURE - INSERT NEW PROJECT AFTER VALIDATING DEPARTMENT
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS InsertProject$$
+CREATE PROCEDURE InsertProject(
+    IN p_projectid   INT,
+    IN p_projectname VARCHAR(100),
+    IN p_deptid      INT,
+    IN p_budget      DECIMAL(12,2)
+)
+BEGIN
+    DECLARE v_count INT DEFAULT 0;
+
+    SELECT COUNT(*) INTO v_count
+    FROM department
+    WHERE deptid = p_deptid;
+
+    IF v_count > 0 THEN
+        INSERT INTO project (projectid, projectname, deptid, budget)
+        VALUES (p_projectid, p_projectname, p_deptid, p_budget);
+        SELECT 'Project inserted successfully' AS message;
+    ELSE
+        SELECT 'Error: Department does not exist' AS message;
+    END IF;
+END$$
+DELIMITER ;
+
+-- Test (valid and invalid department):
+CALL InsertProject(207, 'Cloud Migration', 10, 450000);
+CALL InsertProject(208, 'Invalid Dept Project', 99, 100000);
+SELECT * FROM project;
+
+-- REMEMBER: IF ... THEN ... ELSE ... END IF;   (each IF needs END IF;)
+
+
+=====================================================================
+ Q66 : DEMONSTRATE IN, OUT AND INOUT PARAMETERS
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS ParameterDemo$$
+CREATE PROCEDURE ParameterDemo(
+    IN    p_in    INT,      -- value goes IN only
+    OUT   p_out   INT,      -- value comes OUT only
+    INOUT p_inout INT       -- value goes IN and comes OUT (modified)
+)
+BEGIN
+    SET p_out   = p_in * 2;
+    SET p_inout = p_inout + p_in;
+END$$
+DELIMITER ;
+
+-- Test:
+SET @a = 5;
+SET @b = 0;
+SET @c = 100;
+CALL ParameterDemo(@a, @b, @c);
+SELECT @a AS in_value, @b AS out_value, @c AS inout_value;
+
+-- Expected: in_value = 5, out_value = 10, inout_value = 105
+-- REMEMBER:
+--  IN    : caller -> procedure (default if nothing is written)
+--  OUT   : procedure -> caller (initial value is ignored / NULL inside)
+--  INOUT : both directions
+
+
+=====================================================================
+ CURSOR TEMPLATE (Q67 - Q70)
+=====================================================================
+--  1. DECLARE variables
+--  2. DECLARE cursor_name CURSOR FOR select_query;
+--  3. DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+--  4. OPEN cursor_name;
+--  5. loop_label: LOOP
+--         FETCH cursor_name INTO variables;
+--         IF v_done = 1 THEN LEAVE loop_label; END IF;
+--         ... process the row ...
+--     END LOOP;
+--  6. CLOSE cursor_name;
+-- (MySQL cannot "print" one row at a time inside a procedure, so each
+--  fetched row is stored in a temporary table and displayed at the end.)
+
+
+=====================================================================
+ Q67 : CURSOR - FETCH AND DISPLAY ALL EMPLOYEE NAMES AND SALARIES
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS DisplayEmployeesCursor$$
+CREATE PROCEDURE DisplayEmployeesCursor()
+BEGIN
+    DECLARE v_done   INT DEFAULT 0;
+    DECLARE v_name   VARCHAR(100);
+    DECLARE v_salary DECIMAL(10,2);
+
+    DECLARE cur_emp CURSOR FOR
+        SELECT empname, salary FROM employee;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+    DROP TEMPORARY TABLE IF EXISTS temp_output;
+    CREATE TEMPORARY TABLE temp_output (empname VARCHAR(100), salary DECIMAL(10,2));
+
+    OPEN cur_emp;
+    read_loop: LOOP
+        FETCH cur_emp INTO v_name, v_salary;
+        IF v_done = 1 THEN
+            LEAVE read_loop;
+        END IF;
+        INSERT INTO temp_output VALUES (v_name, v_salary);
+    END LOOP;
+    CLOSE cur_emp;
+
+    SELECT * FROM temp_output;
+    DROP TEMPORARY TABLE temp_output;
+END$$
+DELIMITER ;
+
+-- Test:
+CALL DisplayEmployeesCursor();
+
+-- (Simpler version accepted in many exams: put  SELECT v_name, v_salary;
+--  inside the loop instead of the temp table - it shows one result set per row.)
+
+
+=====================================================================
+ Q68 : CURSOR - TOTAL SALARY OF ALL EMPLOYEES
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS TotalSalaryCursor$$
+CREATE PROCEDURE TotalSalaryCursor()
+BEGIN
+    DECLARE v_done   INT DEFAULT 0;
+    DECLARE v_salary DECIMAL(10,2);
+    DECLARE v_total  DECIMAL(12,2) DEFAULT 0;
+
+    DECLARE cur_sal CURSOR FOR SELECT salary FROM employee;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+    OPEN cur_sal;
+    sal_loop: LOOP
+        FETCH cur_sal INTO v_salary;
+        IF v_done = 1 THEN
+            LEAVE sal_loop;
+        END IF;
+        SET v_total = v_total + v_salary;
+    END LOOP;
+    CLOSE cur_sal;
+
+    SELECT v_total AS total_salary;
+END$$
+DELIMITER ;
+
+-- Test:
+CALL TotalSalaryCursor();       -- Expected: 539900.00
+
+
+=====================================================================
+ Q69 : CURSOR - EMPLOYEES WITH SALARY BELOW THE AVERAGE SALARY
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS BelowAverageCursor$$
+CREATE PROCEDURE BelowAverageCursor()
+BEGIN
+    DECLARE v_done   INT DEFAULT 0;
+    DECLARE v_name   VARCHAR(100);
+    DECLARE v_salary DECIMAL(10,2);
+    DECLARE v_avg    DECIMAL(12,2);
+
+    DECLARE cur_emp CURSOR FOR SELECT empname, salary FROM employee;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+    SELECT AVG(salary) INTO v_avg FROM employee;
+
+    DROP TEMPORARY TABLE IF EXISTS temp_below_avg;
+    CREATE TEMPORARY TABLE temp_below_avg (empname VARCHAR(100), salary DECIMAL(10,2));
+
+    OPEN cur_emp;
+    emp_loop: LOOP
+        FETCH cur_emp INTO v_name, v_salary;
+        IF v_done = 1 THEN
+            LEAVE emp_loop;
+        END IF;
+        IF v_salary < v_avg THEN
+            INSERT INTO temp_below_avg VALUES (v_name, v_salary);
+        END IF;
+    END LOOP;
+    CLOSE cur_emp;
+
+    SELECT * FROM temp_below_avg;
+    DROP TEMPORARY TABLE temp_below_avg;
+END$$
+DELIMITER ;
+
+-- Test:
+CALL BelowAverageCursor();
+-- Expected: Aarav, Krish, Dev, Yash, Kabir, Rahul (salary < 49081.82)
+
+
+=====================================================================
+ Q70 : CURSOR - DEPT 20 EMPLOYEES, PROPOSED 5% INCREASE (NO UPDATE)
+=====================================================================
+DELIMITER $$
+DROP PROCEDURE IF EXISTS ProposedIncreaseDept20$$
+CREATE PROCEDURE ProposedIncreaseDept20()
+BEGIN
+    DECLARE v_done     INT DEFAULT 0;
+    DECLARE v_empid    INT;
+    DECLARE v_name     VARCHAR(100);
+    DECLARE v_salary   DECIMAL(10,2);
+    DECLARE v_proposed DECIMAL(10,2);
+
+    DECLARE cur_dept CURSOR FOR
+        SELECT empid, empname, salary FROM employee WHERE deptid = 20;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+    DROP TEMPORARY TABLE IF EXISTS temp_proposed;
+    CREATE TEMPORARY TABLE temp_proposed (
+        empid INT,
+        empname VARCHAR(100),
+        current_salary DECIMAL(10,2),
+        proposed_salary DECIMAL(10,2)
+    );
+
+    OPEN cur_dept;
+    dept_loop: LOOP
+        FETCH cur_dept INTO v_empid, v_name, v_salary;
+        IF v_done = 1 THEN
+            LEAVE dept_loop;
+        END IF;
+        SET v_proposed = v_salary * 1.05;
+        INSERT INTO temp_proposed VALUES (v_empid, v_name, v_salary, v_proposed);
+    END LOOP;
+    CLOSE cur_dept;
+
+    SELECT * FROM temp_proposed;
+    DROP TEMPORARY TABLE temp_proposed;
+END$$
+DELIMITER ;
+
+-- Test:
+CALL ProposedIncreaseDept20();
+-- Expected: Diya 57200 -> 60060 | Riya 52800 -> 55440 | Kabir 42900 -> 45045
+-- The employee table is NOT changed (only a temporary table is used).
+
+
+=====================================================================
+ SECTION D : TRIGGERS (Q71 - Q76)
+=====================================================================
+ RULES TO REMEMBER:
+  * Syntax: CREATE TRIGGER name {BEFORE|AFTER} {INSERT|UPDATE|DELETE}
+            ON table FOR EACH ROW BEGIN ... END
+  * NEW.column = new value  (available in INSERT and UPDATE)
+    OLD.column = old value  (available in UPDATE and DELETE)
+  * To BLOCK an operation use:
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'your message';
+  * BEFORE trigger = validate / change data BEFORE it is saved.
+    AFTER trigger  = log / audit AFTER it is saved.
+  * SHOW TRIGGERS;   DROP TRIGGER trigger_name;
+
+
+=====================================================================
+ Q71 : BEFORE INSERT TRIGGER - BLOCK SALARY <= 0
+=====================================================================
+DELIMITER $$
+DROP TRIGGER IF EXISTS trg_emp_before_insert$$
+CREATE TRIGGER trg_emp_before_insert
+BEFORE INSERT ON employee
+FOR EACH ROW
+BEGIN
+    IF NEW.salary <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Salary must be greater than zero';
+    END IF;
+END$$
+DELIMITER ;
+
+-- Test (must FAIL with our message):
+INSERT INTO employee (empid, empname, deptid, salary, joindate, city)
+VALUES (150, 'Test', 10, 0, '2025-01-01', 'Surat');
+
+
+=====================================================================
+ Q72 : BEFORE UPDATE TRIGGER - BLOCK SALARY REDUCTION BELOW 15000
+=====================================================================
+DELIMITER $$
+DROP TRIGGER IF EXISTS trg_emp_before_update$$
+CREATE TRIGGER trg_emp_before_update
+BEFORE UPDATE ON employee
+FOR EACH ROW
+BEGIN
+    IF NEW.salary < OLD.salary AND NEW.salary < 15000 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Salary cannot be reduced below the minimum allowed salary of 15000';
+    END IF;
+END$$
+DELIMITER ;
+
+-- Test (must FAIL):
+UPDATE employee SET salary = 10000 WHERE empid = 103;
+-- Test (allowed):
+UPDATE employee SET salary = 36000 WHERE empid = 103;
+UPDATE employee SET salary = 38000 WHERE empid = 103;     -- restore
+
+
+=====================================================================
+ Q73 : AFTER INSERT TRIGGER - AUDIT (empid, action, timestamp)
+=====================================================================
+-- Audit table first:
+CREATE TABLE employeeaudit (
+    auditid    INT AUTO_INCREMENT PRIMARY KEY,
+    empid      INT,
+    action     VARCHAR(20),
+    actiontime DATETIME
+);
+
+DELIMITER $$
+DROP TRIGGER IF EXISTS trg_emp_after_insert$$
+CREATE TRIGGER trg_emp_after_insert
+AFTER INSERT ON employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO employeeaudit (empid, action, actiontime)
+    VALUES (NEW.empid, 'INSERT', NOW());
+END$$
+DELIMITER ;
+
+-- Test:
+INSERT INTO employee (empid, empname, deptid, salary, joindate, city, email)
+VALUES (113, 'Tina', 20, 41000, '2026-01-10', 'Surat', 'tina@gmail.com');
+
+SELECT * FROM employeeaudit;
+
+
+=====================================================================
+ Q74 : AFTER UPDATE TRIGGER - RECORD OLD AND NEW SALARY
+=====================================================================
+CREATE TABLE salaryaudit (
+    auditid    INT AUTO_INCREMENT PRIMARY KEY,
+    empid      INT,
+    oldsalary  DECIMAL(10,2),
+    newsalary  DECIMAL(10,2),
+    changedon  DATETIME
+);
+
+DELIMITER $$
+DROP TRIGGER IF EXISTS trg_emp_after_update$$
+CREATE TRIGGER trg_emp_after_update
+AFTER UPDATE ON employee
+FOR EACH ROW
+BEGIN
+    IF OLD.salary <> NEW.salary THEN
+        INSERT INTO salaryaudit (empid, oldsalary, newsalary, changedon)
+        VALUES (OLD.empid, OLD.salary, NEW.salary, NOW());
+    END IF;
+END$$
+DELIMITER ;
+
+-- Test:
+UPDATE employee SET salary = 43000 WHERE empid = 113;
+SELECT * FROM salaryaudit;
+
+
+=====================================================================
+ Q75 : BEFORE DELETE TRIGGER - BLOCK DELETE IF ASSIGNED TO A PROJECT
+=====================================================================
+DELIMITER $$
+DROP TRIGGER IF EXISTS trg_emp_before_delete$$
+CREATE TRIGGER trg_emp_before_delete
+BEFORE DELETE ON employee
+FOR EACH ROW
+BEGIN
+    IF EXISTS (SELECT 1 FROM employeeproject WHERE empid = OLD.empid) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot delete employee: still assigned to a project';
+    END IF;
+END$$
+DELIMITER ;
+
+-- Test (must FAIL - Aarav has projects):
+DELETE FROM employee WHERE empid = 101;
+-- Test (allowed - Tina has no project):
+DELETE FROM employee WHERE empid = 113;
+
+
+=====================================================================
+ Q76 : TRIGGER - AUTOMATICALLY RECORD DATE/TIME OF NEW PROJECT
+=====================================================================
+-- Add a column to store the date and time:
+ALTER TABLE project ADD COLUMN createdon DATETIME;
+
+DELIMITER $$
+DROP TRIGGER IF EXISTS trg_project_before_insert$$
+CREATE TRIGGER trg_project_before_insert
+BEFORE INSERT ON project
+FOR EACH ROW
+BEGIN
+    SET NEW.createdon = NOW();
+END$$
+DELIMITER ;
+
+-- Test:
+INSERT INTO project (projectid, projectname, deptid, budget)
+VALUES (209, 'Mobile App', 30, 275000);
+
+SELECT projectid, projectname, createdon FROM project;
+
+-- REMEMBER: To CHANGE the incoming row you must use a BEFORE trigger
+--           (SET NEW.column = value). You cannot modify NEW in an AFTER trigger.
+
+
+=====================================================================
+ USEFUL COMMANDS FOR THE VIVA / PRACTICAL
+=====================================================================
+SHOW DATABASES;
+SHOW TABLES;
+SHOW TRIGGERS;
+SHOW PROCEDURE STATUS WHERE Db = 'company_db';
+SHOW FUNCTION STATUS  WHERE Db = 'company_db';
+SHOW CREATE TABLE employee;
+DESC employee;
+
+
+=====================================================================
+ IMPORTANT POINTS TO REMEMBER FOR THE PRACTICAL EXAM
+=====================================================================
+ A. TABLES AND CONSTRAINTS
+  1. Create PARENT table first (department), CHILD later (employee).
+  2. PRIMARY KEY = NOT NULL + UNIQUE. A table has only ONE primary key
+     (but it can be composite: PRIMARY KEY (empid, projectid)).
+  3. FOREIGN KEY ... REFERENCES parent(col) keeps referential integrity:
+     - cannot insert child row with a non-existing parent id
+     - cannot delete a parent row that still has child rows
+  4. CHECK works in MariaDB 10.2+ / MySQL 8.0.16+ (older MySQL ignores it).
+  5. ALTER TABLE: ADD COLUMN, MODIFY (change datatype/size),
+     CHANGE (rename column), DROP COLUMN, ADD CONSTRAINT, RENAME TO.
+  6. MODIFY must repeat NOT NULL/DEFAULT or they are lost.
+
+ B. DDL vs DML vs DCL vs TCL
+  - DDL : CREATE, ALTER, DROP, TRUNCATE, RENAME  (auto-commit, structure)
+  - DML : INSERT, UPDATE, DELETE, SELECT          (data)
+  - DCL : GRANT, REVOKE
+  - TCL : COMMIT, ROLLBACK, SAVEPOINT
+  - DELETE (row by row, WHERE allowed) vs TRUNCATE (all rows, fast, no WHERE)
+    vs DROP (table itself is removed).
+
+ C. SELECT ORDER (write and execution)
+     SELECT -> FROM -> WHERE -> GROUP BY -> HAVING -> ORDER BY -> LIMIT
+     Execution order: FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT
+  - WHERE = filter rows (cannot use aggregate functions)
+  - HAVING = filter groups (used with aggregate functions)
+  - Every non-aggregated column in SELECT must be in GROUP BY.
+
+ D. JOINS
+  - INNER JOIN : only matching rows
+  - LEFT JOIN  : all left rows + matching right rows (else NULL)
+  - RIGHT JOIN : all right rows + matching left rows
+  - CROSS JOIN : m x n rows (Cartesian product), no ON clause
+  - SELF JOIN  : table joined with itself using two aliases
+  - To find "no match" rows: LEFT JOIN ... WHERE right_table.key IS NULL
+
+ E. SET OPERATORS
+  - UNION (no duplicates), UNION ALL (with duplicates)
+  - INTERSECT / EXCEPT only in MariaDB 10.3+ / MySQL 8.0.31+;
+    otherwise use IN / NOT IN / EXISTS / JOIN.
+  - Number and type of columns must match in both SELECTs.
+
+ F. SUBQUERIES
+  - Single-row subquery  -> =, >, <        (e.g. salary > (SELECT AVG..))
+  - Multi-row subquery   -> IN, ANY, ALL, EXISTS
+  - > ANY  = greater than the minimum   | < ANY = less than the maximum
+  - > ALL  = greater than the maximum   | < ALL = less than the minimum
+  - Correlated subquery uses outer-query column and runs once per outer row.
+  - EXISTS only checks whether rows exist (TRUE/FALSE).
+  - Derived table (subquery in FROM) must have an alias.
+
+ G. FUNCTIONS CHEAT SHEET (MySQL)
+  - String : UPPER, LOWER, LEFT, RIGHT, SUBSTRING, CHAR_LENGTH, CONCAT, TRIM
+  - Number : ROUND(x, d), CEIL, FLOOR, ABS, MOD
+  - Date   : CURDATE(), NOW(), YEAR(), MONTH(), MONTHNAME(), DAY(),
+             DATEDIFF(d1,d2), TIMESTAMPDIFF(unit,d1,d2), DATE_FORMAT()
+  - Aggregate: COUNT, SUM, AVG, MAX, MIN
+  - Conditional: CASE WHEN ... THEN ... ELSE ... END, IF(cond, a, b), IFNULL(x, y)
+
+ H. PROCEDURES, FUNCTIONS, CURSORS, TRIGGERS
+  - ALWAYS change DELIMITER before CREATE PROCEDURE/FUNCTION/TRIGGER.
+  - Procedure: CALL name(args);  Function: SELECT name(args);
+  - Procedure may use IN / OUT / INOUT; function has only IN and must RETURN a value.
+  - Use SELECT ... INTO var ... or SET var = ... to store values in variables.
+  - Do not name parameters same as columns (use p_ / v_ prefixes).
+  - Cursor steps: DECLARE -> OPEN -> FETCH (in loop) -> CLOSE.
+    Declaration order: variables -> cursor -> CONTINUE HANDLER FOR NOT FOUND.
+  - Trigger: BEFORE (validate/modify NEW) vs AFTER (audit/log).
+    NEW = new row values, OLD = old row values.
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '...'; blocks the operation.
+  - This is MySQL (no PL/SQL): no DBMS_OUTPUT, no %TYPE, no := for assignment,
+    use SET var = value and SELECT to display.
+
+ I. COMMON ERRORS AND FIXES
+  - ERROR 1452 (foreign key fails on insert) -> parent id does not exist.
+  - ERROR 1451 (foreign key fails on delete) -> child rows exist.
+  - ERROR 3819 / 4025 (CHECK constraint violated) -> value not allowed.
+  - ERROR 1062 (duplicate entry) -> PRIMARY KEY / UNIQUE violated.
+  - ERROR 1064 (syntax) inside procedures -> you forgot DELIMITER.
+  - "Table already exists" -> run DROP TABLE IF EXISTS table_name; first.
+  - Table not found / wrong database -> run  USE company_db;
+
+ J. EXAM-DAY TIPS
+  - Run the steps in order; if something breaks, re-run from STEP 0
+    (it recreates everything).
+  - Write the query, run it, and take a screenshot / copy of the output.
+  - Give meaningful aliases (AS total_salary) to calculated columns.
+  - Always end every statement with a semicolon ; (or your delimiter).
+  - Practise Q35-Q41 (joins) and Q47-Q58 (subqueries) - they are the
+    most frequently asked practical questions.
+
+=====================================================================
+ END OF FILE - ALL THE BEST FOR YOUR PRACTICAL EXAM!
+=====================================================================

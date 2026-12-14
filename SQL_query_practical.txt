@@ -1,0 +1,45 @@
+---------------RDBMS--------------
+
+---------------SQL Query------------------
+
+
+
+CREATE DATABASE RDBMS_Practical;
+
+USE RDBMS_Practical;
+
+CREATE DATABASE IF NOT EXISTS RDBMS_Practical;
+
+CREATE TABLE Department (
+    DeptID INT PRIMARY KEY,
+    DeptName VARCHAR(50) NOT NULL UNIQUE,
+    Location VARCHAR(50)
+);
+
+
+INSERT INTO Department
+VALUES
+(10, 'Computer Science', 'Ahmedabad'),
+(20, 'Data Science', 'Surat'),
+(30, 'Commerce', 'Vadodara'),
+(40, 'Mathematics', 'Rajkot'),
+(50, 'Statistics', 'Ahmedabad');
+
+
+// display record
+
+SELECT * FROM Department;
+
+//Display only department names:
+
+SELECT DeptName FROM Department;
+SELECT DeptID, Location
+FROM Department;
+
+Display departments located in Ahmedabad:
+SELECT *
+FROM Department
+WHERE Location = 'Ahmedabad';
+
+Check table structure
+desc department;
